@@ -23,16 +23,25 @@ import com.maran.ai.MaranApplication
 import com.maran.ai.avatar.ui.AvatarCustomizationScreen
 import com.maran.ai.ui.navigation.MaranBottomNavBar
 import com.maran.ai.ui.navigation.Screen
+import com.maran.ai.ui.screens.approvals.ApprovalsScreen
+import com.maran.ai.ui.screens.approvals.ApprovalsViewModel
+import com.maran.ai.ui.screens.calls.CallLogsViewModel
+import com.maran.ai.ui.screens.calls.CallSummaryScreen
 import com.maran.ai.ui.screens.chat.ChatScreen
 import com.maran.ai.ui.screens.chat.ChatViewModel
 import com.maran.ai.ui.screens.lock.LockScreen
 import com.maran.ai.ui.screens.reminders.RemindersScreen
+import com.maran.ai.ui.screens.settings.SettingsScreen
+import com.maran.ai.ui.screens.settings.SettingsViewModel
 import com.maran.ai.ui.screens.vault.MemoryVaultScreen
 import com.maran.ai.ui.theme.MaranAITheme
 
 class MainActivity : FragmentActivity() {
 
     private val chatViewModel: ChatViewModel by viewModels()
+    private val callLogsViewModel: CallLogsViewModel by viewModels()
+    private val approvalsViewModel: ApprovalsViewModel by viewModels()
+    private val settingsViewModel: SettingsViewModel by viewModels()
 
     // App Lock State (locked by default on launch & background resume)
     private var isAppLocked by mutableStateOf(true)
@@ -63,7 +72,10 @@ class MainActivity : FragmentActivity() {
                     )
                 } else {
                     MainAppScaffold(
-                        viewModel = chatViewModel,
+                        chatViewModel = chatViewModel,
+                        callLogsViewModel = callLogsViewModel,
+                        approvalsViewModel = approvalsViewModel,
+                        settingsViewModel = settingsViewModel,
                         onLockApp = { isAppLocked = true }
                     )
                 }
@@ -73,19 +85,21 @@ class MainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        val app = application as MaranApplication
-        // If app lock is enabled, ensure locked state on resume if lock timed out
-        if (!app.securityManager.isUnlocked) {
-            isAppLocked = true
-        }
+        try {
+            val app = application as? MaranApplication
+            if (app != null && !app.securityManager.isUnlocked) {
+                isAppLocked = true
+            }
+        } catch (_: Throwable) {}
     }
 
     override fun onStop() {
         super.onStop()
-        val app = application as MaranApplication
-        // Lock app on going to background to protect personal data
-        app.securityManager.lock()
-        isAppLocked = true
+        try {
+            val app = application as? MaranApplication
+            app?.securityManager?.lock()
+            isAppLocked = true
+        } catch (_: Throwable) {}
     }
 
     private fun requestNecessaryPermissions() {
@@ -106,7 +120,10 @@ class MainActivity : FragmentActivity() {
 
 @Composable
 fun MainAppScaffold(
-    viewModel: ChatViewModel,
+    chatViewModel: ChatViewModel,
+    callLogsViewModel: CallLogsViewModel,
+    approvalsViewModel: ApprovalsViewModel,
+    settingsViewModel: SettingsViewModel,
     onLockApp: () -> Unit
 ) {
     val navController = rememberNavController()
@@ -139,7 +156,7 @@ fun MainAppScaffold(
         ) {
             composable(Screen.Chat.route) {
                 ChatScreen(
-                    viewModel = viewModel,
+                    viewModel = chatViewModel,
                     onNavigateToReminders = {
                         navController.navigate(Screen.Reminders.route) {
                             launchSingleTop = true
@@ -153,17 +170,43 @@ fun MainAppScaffold(
                 )
             }
 
+            composable(Screen.Calls.route) {
+                CallSummaryScreen(
+                    viewModel = callLogsViewModel,
+                    onNavigateToSettings = {
+                        navController.navigate(Screen.Settings.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+
+            composable(Screen.Approvals.route) {
+                ApprovalsScreen(
+                    viewModel = approvalsViewModel,
+                    onNavigateToSettings = {
+                        navController.navigate(Screen.Settings.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+
             composable(Screen.Avatar.route) {
                 val app = LocalContext.current.applicationContext as MaranApplication
                 AvatarCustomizationScreen(preferencesRepository = app.avatarPreferencesRepository)
             }
 
             composable(Screen.Reminders.route) {
-                RemindersScreen(viewModel = viewModel)
+                RemindersScreen(viewModel = chatViewModel)
             }
 
             composable(Screen.Vault.route) {
-                MemoryVaultScreen(viewModel = viewModel)
+                MemoryVaultScreen(viewModel = chatViewModel)
+            }
+
+            composable(Screen.Settings.route) {
+                SettingsScreen(viewModel = settingsViewModel)
             }
         }
     }

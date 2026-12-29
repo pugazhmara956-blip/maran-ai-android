@@ -48,42 +48,47 @@ fun LockScreen(
     // Biometric prompt launcher helper
     val launchBiometricPrompt = remember {
         {
-            if (context is FragmentActivity && securityManager.canAuthenticateBiometrics()) {
-                val executor = ContextCompat.getMainExecutor(context)
-                val prompt = BiometricPrompt(
-                    context,
-                    executor,
-                    object : BiometricPrompt.AuthenticationCallback() {
-                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                            super.onAuthenticationSucceeded(result)
-                            com.maran.ai.avatar.manager.AvatarStateManager.getInstance().setLocked(false)
-                            securityManager.unlock()
-                            onUnlocked()
-                        }
+            try {
+                if (context is FragmentActivity && securityManager.canAuthenticateBiometrics()) {
+                    val executor = ContextCompat.getMainExecutor(context)
+                    val prompt = BiometricPrompt(
+                        context,
+                        executor,
+                        object : BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                super.onAuthenticationSucceeded(result)
+                                com.maran.ai.avatar.manager.AvatarStateManager.getInstance().setLocked(false)
+                                securityManager.unlock()
+                                onUnlocked()
+                            }
 
-                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                            super.onAuthenticationError(errorCode, errString)
-                            // User can always use PIN fallback
-                            if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
-                                errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
-                            ) {
-                                errorMessage = errString.toString()
+                            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                                super.onAuthenticationError(errorCode, errString)
+                                // User can always use PIN fallback
+                                if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                                    errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                                ) {
+                                    errorMessage = errString.toString()
+                                }
                             }
                         }
-                    }
-                )
-
-                val promptInfo = BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("Unlock MARAN AI")
-                    .setSubtitle("Use Biometric to access your private vault & assistant")
-                    .setNegativeButtonText("Use PIN")
-                    .setAllowedAuthenticators(
-                        BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                                BiometricManager.Authenticators.BIOMETRIC_WEAK
                     )
-                    .build()
 
-                prompt.authenticate(promptInfo)
+                    val promptInfo = BiometricPrompt.PromptInfo.Builder()
+                        .setTitle("Unlock MARAN AI")
+                        .setSubtitle("Use Biometric to access your private vault & assistant")
+                        .setNegativeButtonText("Use PIN")
+                        .setAllowedAuthenticators(
+                            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                                    BiometricManager.Authenticators.BIOMETRIC_WEAK
+                        )
+                        .build()
+
+                    prompt.authenticate(promptInfo)
+                }
+            } catch (t: Throwable) {
+                android.util.Log.e("LockScreen", "Biometric authentication failed to initialize/launch: ${t.message}", t)
+                errorMessage = "Biometrics unavailable. Please enter your 4-digit PIN."
             }
         }
     }

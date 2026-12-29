@@ -38,6 +38,8 @@ android {
             ?: ""
 
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
+        buildConfigField("String", "GUARDIAN_BACKEND_URL", "\"https://maran-ai-guardian.onrender.com\"")
+        buildConfigField("String", "GUARDIAN_AUTH_TOKEN", "\"\"")
     }
 
     buildTypes {

@@ -1,6 +1,8 @@
 package com.maran.ai.data.action
 
+import android.util.Log
 import com.maran.ai.BuildConfig
+import com.maran.ai.MaranApplication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -22,23 +24,27 @@ class ActionsRepository(
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
     /**
-     * Reads Guardian / Integrator backend URL from BuildConfig, falling back to Render host.
+     * Reads Guardian / Integrator backend URL from SecurityManager encrypted preferences,
+     * falling back to BuildConfig or Render host.
      */
     val baseUrl: String
-        get() = try {
-            val field = BuildConfig::class.java.getField("GUARDIAN_BACKEND_URL")
-            (field.get(null) as? String)?.takeIf { it.isNotBlank() }
-                ?: "https://maran-ai-guardian.onrender.com"
-        } catch (_: Exception) {
-            "https://maran-ai-guardian.onrender.com"
+        get() {
+            return try {
+                val fromSettings = MaranApplication.instance.securityManager.getGuardianBackendUrl()
+                if (fromSettings.isNotBlank()) fromSettings else BuildConfig.GUARDIAN_BACKEND_URL
+            } catch (_: Throwable) {
+                "https://maran-ai-guardian.onrender.com"
+            }
         }
 
-    private val authToken: String
-        get() = try {
-            val field = BuildConfig::class.java.getField("GUARDIAN_AUTH_TOKEN")
-            (field.get(null) as? String)?.takeIf { it.isNotBlank() } ?: ""
-        } catch (_: Exception) {
-            ""
+    val authToken: String
+        get() {
+            return try {
+                val fromSettings = MaranApplication.instance.securityManager.getGuardianApiToken()
+                if (fromSettings.isNotBlank()) fromSettings else BuildConfig.GUARDIAN_AUTH_TOKEN
+            } catch (_: Throwable) {
+                ""
+            }
         }
 
     /**
@@ -77,6 +83,7 @@ class ActionsRepository(
                 Result.failure(IOException(parsed.error ?: "Failed to retrieve actions"))
             }
         } catch (e: Exception) {
+            Log.w("ActionsRepository", "fetchActions failed: ${e.message}")
             Result.failure(e)
         }
     }
@@ -112,6 +119,7 @@ class ActionsRepository(
                 Result.failure(IOException(parsed.error ?: "Action execution failed."))
             }
         } catch (e: Exception) {
+            Log.e("ActionsRepository", "approveAction failed: ${e.message}")
             Result.failure(e)
         }
     }
@@ -147,6 +155,7 @@ class ActionsRepository(
                 Result.failure(IOException(parsed.error ?: "Action rejection failed."))
             }
         } catch (e: Exception) {
+            Log.e("ActionsRepository", "rejectAction failed: ${e.message}")
             Result.failure(e)
         }
     }

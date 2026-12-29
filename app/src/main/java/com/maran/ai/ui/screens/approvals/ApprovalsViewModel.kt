@@ -22,7 +22,7 @@ sealed interface ApprovalsUiState {
     data object Loading : ApprovalsUiState
     data object Success : ApprovalsUiState
     data object Empty : ApprovalsUiState
-    data class Error(val message: String) : ApprovalsUiState
+    data class Error(val message: String, val isNotConnected: Boolean = false) : ApprovalsUiState
 }
 
 class ApprovalsViewModel(
@@ -73,7 +73,12 @@ class ApprovalsViewModel(
     ) { loading, list, error ->
         when {
             loading && list.isEmpty() -> ApprovalsUiState.Loading
-            error != null && list.isEmpty() -> ApprovalsUiState.Error(error)
+            error != null && list.isEmpty() -> {
+                val isConnectionIssue = error.contains("Failed to connect", ignoreCase = true) ||
+                        error.contains("Unable to resolve", ignoreCase = true) ||
+                        error.contains("timeout", ignoreCase = true)
+                ApprovalsUiState.Error(error, isNotConnected = isConnectionIssue)
+            }
             list.isEmpty() -> ApprovalsUiState.Empty
             else -> ApprovalsUiState.Success
         }

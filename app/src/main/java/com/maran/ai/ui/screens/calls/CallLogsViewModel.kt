@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 sealed class CallLogsUiState {
     object Loading : CallLogsUiState()
     data class Success(val calls: List<CallLogItem>) : CallLogsUiState()
-    data class Error(val message: String) : CallLogsUiState()
+    data class Error(val message: String, val isNotConnected: Boolean = false) : CallLogsUiState()
 }
 
 enum class UrgencyFilter(val label: String) {
@@ -21,7 +21,7 @@ enum class UrgencyFilter(val label: String) {
 }
 
 class CallLogsViewModel(
-    private val repository: CallLogsRepository = CallLogsRepository()
+    val repository: CallLogsRepository = CallLogsRepository()
 ) : ViewModel() {
 
     private val _rawCalls = MutableStateFlow<List<CallLogItem>>(emptyList())
@@ -65,7 +65,7 @@ class CallLogsViewModel(
                 _rawCalls.value = items
                 _uiState.value = CallLogsUiState.Success(items)
 
-                // React with Avatar ALERT state if high urgency call detected
+                // Trigger Avatar ALERT state if high urgency call detected
                 items.firstOrNull { it.urgency.equals("High", ignoreCase = true) }?.let { urgentCall ->
                     com.maran.ai.avatar.manager.AvatarStateManager.getInstance().setAlert(
                         "Urgent call from ${urgentCall.callerName ?: urgentCall.callerNumber}!"
@@ -73,8 +73,14 @@ class CallLogsViewModel(
                 }
             }.onFailure { error ->
                 if (_rawCalls.value.isEmpty()) {
+                    val msg = error.localizedMessage ?: "Could not reach Guardian server"
+                    val isConnectionIssue = msg.contains("Failed to connect", ignoreCase = true) ||
+                            msg.contains("Unable to resolve", ignoreCase = true) ||
+                            msg.contains("timeout", ignoreCase = true) ||
+                            msg.contains("ECONNREFUSED", ignoreCase = true)
                     _uiState.value = CallLogsUiState.Error(
-                        error.localizedMessage ?: "Failed to connect to MARAN AI Guardian backend."
+                        message = msg,
+                        isNotConnected = isConnectionIssue
                     )
                 }
             }

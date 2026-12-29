@@ -1,6 +1,8 @@
 package com.maran.ai.data.call
 
+import android.util.Log
 import com.maran.ai.BuildConfig
+import com.maran.ai.MaranApplication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -18,24 +20,27 @@ class CallLogsRepository(
 ) {
 
     /**
-     * Reads Guardian backend URL and Bearer token from BuildConfig,
-     * falling back to local defaults if fields are not yet generated.
+     * Reads Guardian backend URL from SecurityManager encrypted preferences,
+     * falling back to BuildConfig or default Render URL.
      */
-    private val baseUrl: String
-        get() = try {
-            val field = BuildConfig::class.java.getField("GUARDIAN_BACKEND_URL")
-            (field.get(null) as? String)?.takeIf { it.isNotBlank() }
-                ?: "https://maran-ai-guardian.onrender.com"
-        } catch (_: Exception) {
-            "https://maran-ai-guardian.onrender.com"
+    val baseUrl: String
+        get() {
+            return try {
+                val fromSettings = MaranApplication.instance.securityManager.getGuardianBackendUrl()
+                if (fromSettings.isNotBlank()) fromSettings else BuildConfig.GUARDIAN_BACKEND_URL
+            } catch (_: Throwable) {
+                "https://maran-ai-guardian.onrender.com"
+            }
         }
 
-    private val authToken: String
-        get() = try {
-            val field = BuildConfig::class.java.getField("GUARDIAN_AUTH_TOKEN")
-            (field.get(null) as? String)?.takeIf { it.isNotBlank() } ?: ""
-        } catch (_: Exception) {
-            ""
+    val authToken: String
+        get() {
+            return try {
+                val fromSettings = MaranApplication.instance.securityManager.getGuardianApiToken()
+                if (fromSettings.isNotBlank()) fromSettings else BuildConfig.GUARDIAN_AUTH_TOKEN
+            } catch (_: Throwable) {
+                ""
+            }
         }
 
     /**
@@ -58,7 +63,7 @@ class CallLogsRepository(
 
             if (!response.isSuccessful) {
                 return@withContext Result.failure(
-                    IOException("Server error (${response.code}): $bodyString")
+                    IOException("Server returned HTTP ${response.code}: $bodyString")
                 )
             }
 
@@ -69,6 +74,7 @@ class CallLogsRepository(
                 Result.failure(IOException(parsedResponse.error ?: "Failed to retrieve call logs"))
             }
         } catch (e: Exception) {
+            Log.w("CallLogsRepository", "Failed to fetch call logs: ${e.message}")
             Result.failure(e)
         }
     }

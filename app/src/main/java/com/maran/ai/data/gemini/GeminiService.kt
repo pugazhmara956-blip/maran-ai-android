@@ -43,12 +43,19 @@ class GeminiService(
         currentVaultMemories: List<String> = emptyList(),
         apiKeyOverride: String? = null
     ): AssistantReply = withContext(Dispatchers.IO) {
+        val savedKey = try {
+            com.maran.ai.MaranApplication.instance.securityManager.getGeminiApiKey()
+        } catch (_: Throwable) {
+            ""
+        }
+
         val apiKey = apiKeyOverride?.takeIf { it.isNotBlank() }
+            ?: savedKey.takeIf { it.isNotBlank() }
             ?: BuildConfig.GEMINI_API_KEY
 
         if (apiKey.isBlank()) {
             return@withContext AssistantReply(
-                messageText = "Vanakkam! Gemini API Key is missing. Please add GEMINI_API_KEY in local.properties or your environment variables."
+                messageText = "Vanakkam! Gemini API Key is not configured yet. Go to Settings tab to enter your Gemini API key (or set GEMINI_API_KEY in build)."
             )
         }
 

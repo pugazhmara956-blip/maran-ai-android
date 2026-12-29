@@ -23,7 +23,11 @@ class AvatarSpeechManager(
     private var currentVoiceSettings = AvatarVoiceSettings()
 
     init {
-        tts = TextToSpeech(context.applicationContext, this)
+        tts = runCatching {
+            TextToSpeech(context.applicationContext, this)
+        }.onFailure {
+            android.util.Log.e("AvatarSpeechManager", "TextToSpeech init failed: ${it.message}", it)
+        }.getOrNull()
     }
 
     override fun onInit(status: Int) {
@@ -84,18 +88,24 @@ class AvatarSpeechManager(
             return
         }
 
-        // Notify state manager that speech is beginning
-        stateManager.setSpeaking(text)
+        try {
+            // Notify state manager that speech is beginning
+            stateManager.setSpeaking(text)
 
-        val params = Bundle().apply {
-            putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "avatar_utterance_${System.currentTimeMillis()}")
+            val params = Bundle().apply {
+                putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "avatar_utterance_${System.currentTimeMillis()}")
+            }
+
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, params.getString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID))
+        } catch (t: Throwable) {
+            android.util.Log.e("AvatarSpeechManager", "Error in speak: ${t.message}", t)
         }
-
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, params.getString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID))
     }
 
     fun stop() {
-        tts?.stop()
+        try {
+            tts?.stop()
+        } catch (_: Throwable) {}
         stopLipSyncCadence()
         stateManager.setIdle()
     }
