@@ -19,21 +19,36 @@
 
 ---
 
-## 📁 Monorepo Layout
+## 📁 Unified Monorepo Layout
 
 ```text
-├── app/                                 # Phase 1 & 4: Native Android App (Kotlin + Compose + Material 3)
+├── app/                                 # Complete Unified Android App (Phases 1, 2, 3 & 4)
 │   ├── src/main/java/com/maran/ai/
-│   │   ├── MaranApplication.kt         # SQLCipher library loader & avatar preferences
-│   │   ├── security/                   # SecurityManager (Biometrics, PIN hash, DB key)
-│   │   ├── data/                       # Room DB (memories, reminders), DAOs, Gemini REST client
+│   │   ├── MaranApplication.kt         # Safe SQLCipher native loading, multi-tier fallback & exception handler
+│   │   ├── security/                   # SecurityManager (Biometrics, PIN hash, DB passphrase, encrypted API keys)
+│   │   ├── data/                       # Local DB, Network Repositories & Data Models
+│   │   │   ├── db/                     # Encrypted Room DB (memories, reminders) with multi-tier fallback
+│   │   │   ├── gemini/                 # Gemini 3.5 Flash Lite client with encrypted key support
+│   │   │   ├── reminder/               # AlarmManager ReminderScheduler & notification channel
+│   │   │   ├── call/                   # Phase 2 Call Logs data models & OkHttp repository
+│   │   │   └── action/                 # Phase 3 Pending Actions models, JSON decoders & repository
 │   │   ├── avatar/                     # Phase 4 Avatar Companion Engine
-│   │   │   ├── model/                  # AvatarState, AvatarCustomization, MouthShape
+│   │   │   ├── model/                  # AvatarState (8 states), MouthShape (visemes), Customization
 │   │   │   ├── data/                   # AvatarPreferencesRepository
 │   │   │   ├── manager/                # AvatarStateManager (state transitions & reactive timers)
 │   │   │   ├── tts/                    # AvatarSpeechManager (TTS audio & viseme lip-sync)
 │   │   │   └── ui/                     # AvatarRenderer (Canvas vector engine), Views & Customization
-│   │   └── ui/                         # MainActivity, LockScreen, Chat, Reminders, Memory Vault
+│   │   └── ui/                         # Navigation & Screens
+│   │       ├── MainActivity.kt         # FragmentActivity with 7 destinations & permissions handler
+│   │       ├── navigation/             # Screen routes & responsive MaranBottomNavBar
+│   │       └── screens/
+│   │           ├── lock/               # BiometricPrompt with PIN fallback & crash protection
+│   │           ├── chat/               # Trilingual Tamil/Tanglish/English Voice Chat
+│   │           ├── calls/              # Phase 2 Call Summary Log with offline setup guidance
+│   │           ├── approvals/          # Phase 3 Workspace Approvals Queue with offline setup guidance
+│   │           ├── reminders/          # Reminders management & completion
+│   │           ├── vault/              # SQLCipher Encrypted Memory Vault
+│   │           └── settings/           # Encrypted secret management & backend connection tester
 │   └── build.gradle.kts                # BuildConfig, Room KSP, SQLCipher, Biometrics dependencies
 │
 ├── maran-ai-guardian/                   # Backend (Phases 2 & 3: Guardian Voice Agent & Workspace Integrator)
@@ -60,28 +75,6 @@
 │   ├── render.yaml                     # Render.com blueprint deployment configuration
 │   ├── package.json                    # Dependencies & build scripts (tsc -> dist/)
 │   └── README.md                       # Complete backend setup, curl test suite & dialer codes
-│
-├── android-phase2-addon/                # Phase 2: Android Call Summary Log Screen
-│   ├── CallLogItem.kt                  # Kotlinx serialization data model
-│   ├── CallLogsRepository.kt           # OkHttp repository connecting to Guardian backend
-│   ├── CallLogsViewModel.kt            # StateFlow ViewModel with urgency filters (High/Medium/Low)
-│   ├── CallSummaryScreen.kt            # Compose UI with color-coded badges, Call Back & WhatsApp intents
-│   └── INTEGRATION_GUIDE.md            # Step-by-step instructions to plug into Phase 1 MainActivity
-│
-├── android-phase3-addon/                # Phase 3: Android Approvals Queue & Action Cards
-│   ├── PendingAction.kt                # Action models & JSON payload decoders (Email, Event, Task, Note)
-│   ├── ActionsRepository.kt            # OkHttp client for approval queue, auth check, agent plan
-│   ├── ApprovalsViewModel.kt           # StateFlow ViewModel for approvals, filtering, execution
-│   ├── ApprovalsScreen.kt              # Compose UI: Google status, action cards, safety confirmation dialog
-│   └── INTEGRATION_GUIDE.md            # Wiring instructions into Phase 1 MainActivity & Chat
-│
-├── android-phase4-addon/                # Phase 4: Standalone Avatar Companion Plug-and-Play Addon
-│   ├── model/                          # AvatarState (8 states), MouthShape (visemes), Customization
-│   ├── data/                           # AvatarPreferencesRepository
-│   ├── manager/                        # AvatarStateManager
-│   ├── tts/                            # AvatarSpeechManager
-│   ├── ui/                             # AvatarRenderer, AvatarCompanionView, AvatarCustomizationScreen
-│   └── INTEGRATION_GUIDE.md            # Setup, states, and testing guide
 │
 ├── PHASE3_README.md                    # Google OAuth console guide, token encryption & curl test suite
 ├── PHASE4_README.md                    # Avatar Companion architecture, states, and Maran checklist
@@ -132,9 +125,6 @@ Dial these MMI codes from your SIM (Airtel / Jio / Vi / BSNL) to forward missed 
 ## 🚀 Quick Links & Guides
 
 - **Phase 4 Avatar Companion Guide**: See [`PHASE4_README.md`](PHASE4_README.md).
-- **Phase 4 Addon & Integration**: See [`android-phase4-addon/INTEGRATION_GUIDE.md`](android-phase4-addon/INTEGRATION_GUIDE.md).
 - **Phase 3 Google Workspace & Approvals**: See [`PHASE3_README.md`](PHASE3_README.md).
-- **Phase 3 Android Integration**: See [`android-phase3-addon/INTEGRATION_GUIDE.md`](android-phase3-addon/INTEGRATION_GUIDE.md).
 - **Phase 2 Guardian Backend Setup**: See [`maran-ai-guardian/README.md`](maran-ai-guardian/README.md).
-- **Phase 2 Android Integration**: See [`android-phase2-addon/INTEGRATION_GUIDE.md`](android-phase2-addon/INTEGRATION_GUIDE.md).
-- **Cloud APK Builds**: Download latest debug APK from [GitHub Actions](https://github.com/pugazhmara956-blip/maran-ai-android/actions).
+- **Cloud APK Builds**: Download latest unified debug APK (`maran-ai-debug-apk`) from [GitHub Actions](https://github.com/pugazhmara956-blip/maran-ai-android/actions).
