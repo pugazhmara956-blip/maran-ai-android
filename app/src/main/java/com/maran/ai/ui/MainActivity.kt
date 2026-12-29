@@ -56,30 +56,35 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Request essential runtime permissions on launch
-        requestNecessaryPermissions()
+        try {
+            // Request essential runtime permissions on launch
+            requestNecessaryPermissions()
 
-        setContent {
-            MaranAITheme {
-                val app = application as MaranApplication
+            setContent {
+                MaranAITheme {
+                    val app = application as MaranApplication
 
-                if (isAppLocked) {
-                    LockScreen(
-                        securityManager = app.securityManager,
-                        onUnlocked = {
-                            isAppLocked = false
-                        }
-                    )
-                } else {
-                    MainAppScaffold(
-                        chatViewModel = chatViewModel,
-                        callLogsViewModel = callLogsViewModel,
-                        approvalsViewModel = approvalsViewModel,
-                        settingsViewModel = settingsViewModel,
-                        onLockApp = { isAppLocked = true }
-                    )
+                    if (isAppLocked) {
+                        LockScreen(
+                            securityManager = app.securityManager,
+                            onUnlocked = {
+                                isAppLocked = false
+                            }
+                        )
+                    } else {
+                        MainAppScaffold(
+                            chatViewModel = chatViewModel,
+                            callLogsViewModel = callLogsViewModel,
+                            approvalsViewModel = approvalsViewModel,
+                            settingsViewModel = settingsViewModel,
+                            onLockApp = { isAppLocked = true }
+                        )
+                    }
                 }
             }
+        } catch (t: Throwable) {
+            android.util.Log.e("MainActivity", "Fatal crash during MainActivity.onCreate: ${t.message}", t)
+            com.maran.ai.crash.CrashLogger.reportCrash(this, t)
         }
     }
 

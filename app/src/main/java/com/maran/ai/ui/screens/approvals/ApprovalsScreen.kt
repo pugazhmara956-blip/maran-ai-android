@@ -50,6 +50,10 @@ fun ApprovalsScreen(
 
     val context = LocalContext.current
 
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+    }
+
     // Send Email confirmation dialog state
     var emailActionToConfirm by remember { mutableStateOf<PendingAction?>(null) }
 

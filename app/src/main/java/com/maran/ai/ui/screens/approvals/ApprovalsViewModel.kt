@@ -84,10 +84,6 @@ class ApprovalsViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ApprovalsUiState.Loading)
 
-    init {
-        refresh()
-    }
-
     fun refresh() {
         viewModelScope.launch {
             _isRefreshing.value = true

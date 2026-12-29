@@ -44,10 +44,6 @@ class CallLogsViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    init {
-        loadCallLogs()
-    }
-
     fun setUrgencyFilter(filter: UrgencyFilter) {
         _selectedFilter.value = filter
     }

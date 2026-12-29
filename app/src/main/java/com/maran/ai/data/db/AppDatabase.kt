@@ -37,8 +37,9 @@ abstract class AppDatabase : RoomDatabase() {
         private fun buildDatabaseWithFallbacks(context: Context, securityManager: SecurityManager): AppDatabase {
             val appContext = context.applicationContext
 
-            // Tier 1: Try building with SQLCipher encryption
+            // Tier 1: Try building with SQLCipher encryption if native library loads cleanly
             try {
+                net.sqlcipher.database.SQLiteDatabase.loadLibs(appContext)
                 val passphraseBytes = securityManager.getOrCreateDatabasePassphrase()
                 val openHelperFactory = SupportFactory(passphraseBytes, null, false)
 
@@ -51,7 +52,7 @@ abstract class AppDatabase : RoomDatabase() {
                     .fallbackToDestructiveMigration()
                     .build()
             } catch (t: Throwable) {
-                Log.e(TAG, "Tier 1: SQLCipher encrypted database creation failed (${t.javaClass.simpleName}): ${t.message}. Falling back to standard Room SQLite.", t)
+                Log.w(TAG, "Tier 1: SQLCipher encrypted database creation failed (${t.javaClass.simpleName}): ${t.message}. Falling back to standard Room SQLite.", t)
             }
 
             // Tier 2: Standard Room SQLite database without SQLCipher (e.g. if 16KB page size or native lib fails on Android 15)

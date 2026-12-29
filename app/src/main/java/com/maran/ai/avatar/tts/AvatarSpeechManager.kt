@@ -20,17 +20,21 @@ class AvatarSpeechManager(
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var lipSyncJob: Job? = null
 
-    private var currentVoiceSettings = AvatarVoiceSettings()
+    private var isInitializing = false
 
-    init {
+    private fun ensureTtsInitialized() {
+        if (tts != null || isInitializing) return
+        isInitializing = true
         tts = runCatching {
             TextToSpeech(context.applicationContext, this)
         }.onFailure {
+            isInitializing = false
             android.util.Log.e("AvatarSpeechManager", "TextToSpeech init failed: ${it.message}", it)
         }.getOrNull()
     }
 
     override fun onInit(status: Int) {
+        isInitializing = false
         if (status == TextToSpeech.SUCCESS) {
             isInitialized = true
             applyVoiceSettings(currentVoiceSettings)
@@ -84,6 +88,7 @@ class AvatarSpeechManager(
      * Synthesizes text aloud while driving the companion's lip sync in real time.
      */
     fun speak(text: String, onComplete: () -> Unit = {}) {
+        ensureTtsInitialized()
         if (!isInitialized || tts == null || text.isBlank()) {
             return
         }

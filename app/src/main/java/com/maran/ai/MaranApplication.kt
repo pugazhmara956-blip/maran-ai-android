@@ -3,77 +3,80 @@ package com.maran.ai
 import android.app.Application
 import android.util.Log
 import com.maran.ai.avatar.data.AvatarPreferencesRepository
+import com.maran.ai.crash.CrashLogger
 import com.maran.ai.data.db.AppDatabase
 import com.maran.ai.data.reminder.ReminderScheduler
 import com.maran.ai.security.SecurityManager
-import net.sqlcipher.database.SQLiteDatabase
 
+/**
+ * MaranApplication: Safe application entry point.
+ * Does not initialize SQLCipher, Room, BiometricPrompt, TTS, or network subsystems eagerly on startup.
+ * All subsystems are resolved lazily on demand with try/catch fallbacks.
+ */
 class MaranApplication : Application() {
-
-    lateinit var securityManager: SecurityManager
-        private set
-
-    lateinit var database: AppDatabase
-        private set
-
-    lateinit var reminderScheduler: ReminderScheduler
-        private set
-
-    lateinit var avatarPreferencesRepository: AvatarPreferencesRepository
-        private set
 
     override fun onCreate() {
         super.onCreate()
         instance = this
 
-        // Install uncaught exception handler to prevent silent crash loops and log detailed diagnostics
-        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            Log.e(TAG, "FATAL UNCAUGHT EXCEPTION on thread ${thread.name}: ${throwable.message}", throwable)
-            defaultHandler?.uncaughtException(thread, throwable)
-        }
-
-        // 1. Initialize SQLCipher native binaries with safe error handling
-        try {
-            SQLiteDatabase.loadLibs(this)
-            Log.i(TAG, "SQLCipher native libraries loaded successfully.")
-        } catch (t: Throwable) {
-            Log.e(TAG, "Warning: Failed to load SQLCipher native libraries: ${t.message}", t)
-        }
-
-        // 2. Initialize Security Manager
-        try {
-            securityManager = SecurityManager(this)
-        } catch (t: Throwable) {
-            Log.e(TAG, "Critical: Error initializing SecurityManager: ${t.message}", t)
-            runCatching { securityManager = SecurityManager(applicationContext) }
-        }
-
-        // 3. Initialize Room AppDatabase (guaranteed non-null through multi-tier fallback)
-        try {
-            database = AppDatabase.getInstance(this, securityManager)
-        } catch (t: Throwable) {
-            Log.e(TAG, "Critical: Error initializing AppDatabase: ${t.message}", t)
-            runCatching { database = AppDatabase.getInstance(applicationContext, securityManager) }
-        }
-
-        // 4. Initialize Reminder Alarm scheduler & create notification channel
-        try {
-            reminderScheduler = ReminderScheduler(this)
-            reminderScheduler.createNotificationChannel()
-        } catch (t: Throwable) {
-            Log.e(TAG, "Warning: Error initializing ReminderScheduler: ${t.message}", t)
-            runCatching { reminderScheduler = ReminderScheduler(applicationContext) }
-        }
-
-        // 5. Initialize Avatar Preferences Repository
-        try {
-            avatarPreferencesRepository = AvatarPreferencesRepository(this)
-        } catch (t: Throwable) {
-            Log.e(TAG, "Warning: Error initializing AvatarPreferencesRepository: ${t.message}", t)
-            runCatching { avatarPreferencesRepository = AvatarPreferencesRepository(applicationContext) }
-        }
+        // 1. Install CrashLogger immediately so any startup crash is saved and displayed
+        CrashLogger.install(this)
+        Log.i(TAG, "MaranApplication created in ultra-safe mode. All heavy services are deferred.")
     }
+
+    private var _securityManager: SecurityManager? = null
+    val securityManager: SecurityManager
+        get() {
+            return _securityManager ?: synchronized(this) {
+                _securityManager ?: runCatching {
+                    SecurityManager(this)
+                }.getOrElse {
+                    Log.e(TAG, "SecurityManager lazy init failed: ${it.message}", it)
+                    SecurityManager(this)
+                }.also { _securityManager = it }
+            }
+        }
+
+    private var _database: AppDatabase? = null
+    val database: AppDatabase
+        get() {
+            return _database ?: synchronized(this) {
+                _database ?: runCatching {
+                    AppDatabase.getInstance(this, securityManager)
+                }.getOrElse {
+                    Log.e(TAG, "AppDatabase lazy init failed: ${it.message}", it)
+                    AppDatabase.getInstance(this, securityManager)
+                }.also { _database = it }
+            }
+        }
+
+    private var _reminderScheduler: ReminderScheduler? = null
+    val reminderScheduler: ReminderScheduler
+        get() {
+            return _reminderScheduler ?: synchronized(this) {
+                _reminderScheduler ?: runCatching {
+                    ReminderScheduler(this).apply {
+                        runCatching { createNotificationChannel() }
+                    }
+                }.getOrElse {
+                    Log.e(TAG, "ReminderScheduler lazy init failed: ${it.message}", it)
+                    ReminderScheduler(this)
+                }.also { _reminderScheduler = it }
+            }
+        }
+
+    private var _avatarPreferencesRepository: AvatarPreferencesRepository? = null
+    val avatarPreferencesRepository: AvatarPreferencesRepository
+        get() {
+            return _avatarPreferencesRepository ?: synchronized(this) {
+                _avatarPreferencesRepository ?: runCatching {
+                    AvatarPreferencesRepository(this)
+                }.getOrElse {
+                    Log.e(TAG, "AvatarPreferencesRepository lazy init failed: ${it.message}", it)
+                    AvatarPreferencesRepository(this)
+                }.also { _avatarPreferencesRepository = it }
+            }
+        }
 
     companion object {
         private const val TAG = "MaranApplication"

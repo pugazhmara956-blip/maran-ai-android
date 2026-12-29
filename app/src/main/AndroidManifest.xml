@@ -39,6 +39,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Crash Diagnostic Activity in isolated process so it can never be killed by main crash -->
+        <activity
+            android:name=".crash.CrashActivity"
+            android:process=":crash"
+            android:exported="false"
+            android:theme="@style/Theme.MaranAI" />
+
         <!-- Broadcast Receiver for AlarmManager Reminders -->
         <receiver
             android:name=".data.reminder.ReminderReceiver"

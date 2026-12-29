@@ -21,8 +21,8 @@ import java.util.*
 class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private val app = application as MaranApplication
-    private val geminiService = GeminiService()
-    val speechHelper = SpeechRecognizerHelper(application)
+    private val geminiService by lazy { GeminiService() }
+    val speechHelper by lazy { SpeechRecognizerHelper(application) }
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(
         listOf(
@@ -44,26 +44,43 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val _voiceLanguage = MutableStateFlow("ta-IN")
     val voiceLanguage: StateFlow<String> = _voiceLanguage.asStateFlow()
 
-    val allMemories: StateFlow<List<Memory>> = app.database.memoryDao()
-        .getAllMemories()
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val allMemories: StateFlow<List<Memory>> = flow {
+        try {
+            emitAll(app.database.memoryDao().getAllMemories())
+        } catch (t: Throwable) {
+            android.util.Log.e("ChatViewModel", "Failed to query memories lazily: ${t.message}", t)
+            emit(emptyList())
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val activeReminders: StateFlow<List<Reminder>> = app.database.reminderDao()
-        .getActiveReminders()
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val activeReminders: StateFlow<List<Reminder>> = flow {
+        try {
+            emitAll(app.database.reminderDao().getActiveReminders())
+        } catch (t: Throwable) {
+            android.util.Log.e("ChatViewModel", "Failed to query active reminders lazily: ${t.message}", t)
+            emit(emptyList())
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val completedReminders: StateFlow<List<Reminder>> = app.database.reminderDao()
-        .getCompletedReminders()
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val completedReminders: StateFlow<List<Reminder>> = flow {
+        try {
+            emitAll(app.database.reminderDao().getCompletedReminders())
+        } catch (t: Throwable) {
+            android.util.Log.e("ChatViewModel", "Failed to query completed reminders lazily: ${t.message}", t)
+            emit(emptyList())
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
-        // Observe partial voice text to update input
+        // Observe partial voice text lazily
         viewModelScope.launch {
-            speechHelper.partialText.collect { partial ->
-                if (partial.isNotBlank()) {
-                    _inputText.value = partial
+            try {
+                speechHelper.partialText.collect { partial ->
+                    if (partial.isNotBlank()) {
+                        _inputText.value = partial
+                    }
                 }
-            }
+            } catch (_: Throwable) {}
         }
     }
 

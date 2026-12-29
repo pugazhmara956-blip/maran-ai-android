@@ -45,6 +45,10 @@ fun CallSummaryScreen(
 
     val context = LocalContext.current
 
+    LaunchedEffect(Unit) {
+        viewModel.loadCallLogs()
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(

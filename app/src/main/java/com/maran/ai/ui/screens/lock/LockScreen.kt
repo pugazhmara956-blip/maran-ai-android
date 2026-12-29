@@ -93,12 +93,8 @@ fun LockScreen(
         }
     }
 
-    // Auto-launch biometrics on launch if PIN is already configured
-    LaunchedEffect(Unit) {
-        if (!isSettingUpPin && securityManager.canAuthenticateBiometrics()) {
-            launchBiometricPrompt()
-        }
-    }
+    // Automatic biometric auto-prompt on launch is disabled to prevent Android 15 window attachment crashes.
+    // The user can tap the fingerprint icon on the keypad to authenticate via biometrics safely.
 
     // Process complete 4-digit PIN input
     LaunchedEffect(enteredPin) {
