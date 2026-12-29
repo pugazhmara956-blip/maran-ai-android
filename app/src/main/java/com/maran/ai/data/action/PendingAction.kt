@@ -78,7 +78,9 @@ data class PendingAction(
     @SerialName("decided_at")
     val decidedAt: String? = null
 ) {
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    }
 
     fun parseEmailPayload(): EmailPayload? = runCatching {
         json.decodeFromJsonElement<EmailPayload>(payload)
