@@ -10,6 +10,13 @@ local.properties
 .cxx
 app/build
 
+# Node.js backend ignores
+maran-ai-guardian/node_modules/
+maran-ai-guardian/dist/
+maran-ai-guardian/.env
+maran-ai-guardian/.env.local
+pugazhmara956-blip/
+
 # Environment dotfiles
 .android/
 .cache/
