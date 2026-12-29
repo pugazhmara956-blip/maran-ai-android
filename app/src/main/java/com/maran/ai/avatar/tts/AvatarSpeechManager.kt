@@ -21,6 +21,7 @@ class AvatarSpeechManager(
     private var lipSyncJob: Job? = null
 
     private var isInitializing = false
+    private var currentVoiceSettings = AvatarVoiceSettings()
 
     private fun ensureTtsInitialized() {
         if (tts != null || isInitializing) return
