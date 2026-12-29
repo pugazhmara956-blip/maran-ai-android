@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -46,11 +45,8 @@ class MainActivity : FragmentActivity() {
     // App Lock State (locked by default on launch & background resume)
     private var isAppLocked by mutableStateOf(true)
 
-    // Permission launcher for RECORD_AUDIO & POST_NOTIFICATIONS
-    private val requestPermissionsLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { _ ->
-        // Permissions granted or denied handled gracefully in UI
+    companion object {
+        private const val PERMISSION_REQUEST_CODE = 1001
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -118,7 +114,7 @@ class MainActivity : FragmentActivity() {
         }
 
         if (ungranted.isNotEmpty()) {
-            requestPermissionsLauncher.launch(ungranted.toTypedArray())
+            requestPermissions(ungranted.toTypedArray(), PERMISSION_REQUEST_CODE)
         }
     }
 }
