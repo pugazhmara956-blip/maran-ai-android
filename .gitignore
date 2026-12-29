@@ -1,0 +1,22 @@
+*.iml
+.gradle
+/local.properties
+local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+app/build
+
+# Environment dotfiles
+.android/
+.cache/
+.gemini/
+.gitconfig
+.local/
+.npm/
+.bash_logout
+.bashrc
+.profile
