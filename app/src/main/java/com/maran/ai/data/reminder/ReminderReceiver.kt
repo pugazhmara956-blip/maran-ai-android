@@ -25,6 +25,9 @@ class ReminderReceiver : BroadcastReceiver() {
 
                 showNotification(context, reminderId, title)
 
+                // Trigger Avatar companion ALERT state for the reminder
+                com.maran.ai.avatar.manager.AvatarStateManager.getInstance().setAlert("Reminder: $title")
+
                 // Mark reminder completed in encrypted database
                 if (reminderId != -1L) {
                     CoroutineScope(Dispatchers.IO).launch {

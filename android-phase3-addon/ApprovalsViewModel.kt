@@ -116,6 +116,9 @@ class ApprovalsViewModel(
                         if (it.id == updatedAction.id) updatedAction else it
                     }
                     _successMessage.value = "Action \"${action.title}\" executed successfully!"
+                    com.maran.ai.avatar.manager.AvatarStateManager.getInstance().setHappy(
+                        "Action \"${action.title}\" executed! / முடிந்தது!"
+                    )
                     onComplete()
                 }
                 .onFailure { error ->

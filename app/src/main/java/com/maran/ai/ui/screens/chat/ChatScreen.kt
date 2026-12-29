@@ -19,9 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.maran.ai.MaranApplication
+import com.maran.ai.avatar.manager.AvatarStateManager
+import com.maran.ai.avatar.model.AvatarState
+import com.maran.ai.avatar.tts.AvatarSpeechManager
+import com.maran.ai.avatar.ui.AvatarCompanionView
 import com.maran.ai.data.model.ActionType
 import com.maran.ai.data.model.ChatMessage
 import com.maran.ai.data.model.MessageSender
@@ -47,10 +53,44 @@ fun ChatScreen(
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
 
-    // Auto-scroll to bottom when new messages arrive
+    val context = LocalContext.current
+    val avatarConfig by MaranApplication.instance.avatarPreferencesRepository.config.collectAsState()
+    val avatarStateManager = remember { AvatarStateManager.getInstance() }
+    val speechManager = remember { AvatarSpeechManager(context, avatarStateManager) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            speechManager.shutdown()
+        }
+    }
+
+    // Avatar state reactions to voice recognition & AI generation
+    LaunchedEffect(voiceState) {
+        when (voiceState) {
+            is VoiceState.Listening -> avatarStateManager.setListening()
+            is VoiceState.Processing -> avatarStateManager.setThinking()
+            else -> if (!isLoading && avatarStateManager.currentState.value == AvatarState.LISTENING) {
+                avatarStateManager.setIdle()
+            }
+        }
+    }
+
+    LaunchedEffect(isLoading) {
+        if (isLoading) {
+            avatarStateManager.setThinking()
+        } else if (voiceState !is VoiceState.Listening && avatarStateManager.currentState.value == AvatarState.THINKING) {
+            avatarStateManager.setIdle()
+        }
+    }
+
+    // Auto-scroll to bottom when new messages arrive and trigger companion reaction
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.size - 1)
+            val lastMsg = messages.last()
+            if (lastMsg.sender == MessageSender.ASSISTANT && lastMsg.actionType != null) {
+                avatarStateManager.setHappy("Task completed! / முடிந்தது!")
+            }
         }
     }
 
@@ -106,26 +146,126 @@ fun ChatScreen(
                 .padding(innerPadding)
                 .imePadding()
         ) {
-            // Messages List
-            LazyColumn(
-                state = listState,
+            // Companion Live Status Header
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
-                    .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
             ) {
-                items(messages, key = { it.id }) { msg ->
-                    MessageBubble(
-                        message = msg,
-                        onMemoryBadgeClick = onNavigateToVault,
-                        onReminderBadgeClick = onNavigateToReminders
-                    )
-                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        AvatarCompanionView(
+                            config = avatarConfig,
+                            stateManager = avatarStateManager,
+                            size = 44.dp,
+                            showSpeechBubble = false,
+                            showStateBadge = false
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = avatarConfig.character.title,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            val currentState by avatarStateManager.currentState.collectAsState()
+                            Text(
+                                text = when (currentState) {
+                                    AvatarState.LISTENING -> "Listening to speech... / கேட்கிறேன்"
+                                    AvatarState.THINKING -> "Thinking... / யோசிக்கிறேன்"
+                                    AvatarState.SPEAKING -> "Speaking aloud... / பேசுகிறேன்"
+                                    AvatarState.HAPPY -> "Happy to help! / மகிழ்ச்சி"
+                                    AvatarState.ALERT -> "Alert active!"
+                                    else -> "Ready to assist / மாறன் தயார்"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
 
-                if (isLoading) {
-                    item {
-                        AssistantTypingIndicator()
+                    IconButton(
+                        onClick = { avatarStateManager.interact() },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Face,
+                            contentDescription = "Interact",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            // Messages List or Empty Hero State
+            if (messages.isEmpty() && !isLoading) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        AvatarCompanionView(
+                            config = avatarConfig,
+                            stateManager = avatarStateManager,
+                            size = 140.dp,
+                            showSpeechBubble = true,
+                            showStateBadge = true
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "Vanakkam Maran! / வணக்கம் மாறன்!",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "I am your bilingual personal companion.\nTry speaking or typing in Tamil, Tanglish, or English.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(messages, key = { it.id }) { msg ->
+                        MessageBubble(
+                            message = msg,
+                            onMemoryBadgeClick = onNavigateToVault,
+                            onReminderBadgeClick = onNavigateToReminders,
+                            onSpeakMessage = { speechManager.speak(it) }
+                        )
+                    }
+
+                    if (isLoading) {
+                        item {
+                            AssistantTypingIndicator()
+                        }
                     }
                 }
             }
@@ -163,7 +303,8 @@ fun ChatScreen(
 fun MessageBubble(
     message: ChatMessage,
     onMemoryBadgeClick: () -> Unit,
-    onReminderBadgeClick: () -> Unit
+    onReminderBadgeClick: () -> Unit,
+    onSpeakMessage: ((String) -> Unit)? = null
 ) {
     val isUser = message.sender == MessageSender.USER
     val timeFormat = remember { SimpleDateFormat("hh:mm a", Locale.getDefault()) }
@@ -190,13 +331,30 @@ fun MessageBubble(
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
                 if (!isUser) {
-                    Text(
-                        text = "MARAN AI",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "MARAN AI",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                        IconButton(
+                            onClick = { onSpeakMessage?.invoke(message.text) },
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.VolumeUp,
+                                contentDescription = "Read aloud with lip-sync",
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 }
 
                 Text(

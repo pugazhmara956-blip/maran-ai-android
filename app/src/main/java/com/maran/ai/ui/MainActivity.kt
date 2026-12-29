@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation.compose.NavHost
@@ -19,6 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.maran.ai.MaranApplication
+import com.maran.ai.avatar.ui.AvatarCustomizationScreen
 import com.maran.ai.ui.navigation.MaranBottomNavBar
 import com.maran.ai.ui.navigation.Screen
 import com.maran.ai.ui.screens.chat.ChatScreen
@@ -149,6 +151,11 @@ fun MainAppScaffold(
                         }
                     }
                 )
+            }
+
+            composable(Screen.Avatar.route) {
+                val app = LocalContext.current.applicationContext as MaranApplication
+                AvatarCustomizationScreen(preferencesRepository = app.avatarPreferencesRepository)
             }
 
             composable(Screen.Reminders.route) {

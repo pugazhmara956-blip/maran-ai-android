@@ -56,6 +56,7 @@ fun LockScreen(
                     object : BiometricPrompt.AuthenticationCallback() {
                         override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                             super.onAuthenticationSucceeded(result)
+                            com.maran.ai.avatar.manager.AvatarStateManager.getInstance().setLocked(false)
                             securityManager.unlock()
                             onUnlocked()
                         }
@@ -118,6 +119,7 @@ fun LockScreen(
             } else {
                 val verified = securityManager.verifyPin(enteredPin)
                 if (verified) {
+                    com.maran.ai.avatar.manager.AvatarStateManager.getInstance().setLocked(false)
                     onUnlocked()
                 } else {
                     errorMessage = "Incorrect PIN. Please try again."
@@ -144,22 +146,22 @@ fun LockScreen(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (isSettingUpPin) Icons.Default.Security else Icons.Default.Lock,
-                        contentDescription = "Lock Icon",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(40.dp)
-                    )
+                val config by com.maran.ai.MaranApplication.instance.avatarPreferencesRepository.config.collectAsState()
+                val stateManager = remember { com.maran.ai.avatar.manager.AvatarStateManager.getInstance() }
+
+                LaunchedEffect(Unit) {
+                    stateManager.setLocked(true)
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                com.maran.ai.avatar.ui.AvatarCompanionView(
+                    config = config,
+                    stateManager = stateManager,
+                    size = 110.dp,
+                    showSpeechBubble = true,
+                    showStateBadge = true
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
                     text = "MARAN AI",

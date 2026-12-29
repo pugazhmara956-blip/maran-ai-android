@@ -64,6 +64,13 @@ class CallLogsViewModel(
             result.onSuccess { items ->
                 _rawCalls.value = items
                 _uiState.value = CallLogsUiState.Success(items)
+
+                // React with Avatar ALERT state if high urgency call detected
+                items.firstOrNull { it.urgency.equals("High", ignoreCase = true) }?.let { urgentCall ->
+                    com.maran.ai.avatar.manager.AvatarStateManager.getInstance().setAlert(
+                        "Urgent call from ${urgentCall.callerName ?: urgentCall.callerNumber}!"
+                    )
+                }
             }.onFailure { error ->
                 if (_rawCalls.value.isEmpty()) {
                     _uiState.value = CallLogsUiState.Error(
