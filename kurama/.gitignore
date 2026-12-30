@@ -1,0 +1,25 @@
+# Android / Gradle
+*.iml
+.gradle/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+android/.externalNativeBuild/
+android/.cxx/
+*.keystore
+*.jks
+
+# Secrets: never commit
+.env
+*.env.local
+secrets.properties
+api-keys*.json
+
+# OS and IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

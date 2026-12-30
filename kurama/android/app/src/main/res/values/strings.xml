@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All user-facing text is Tanglish, per the KURAMA language policy. -->
+<resources>
+    <string name="app_name">KURAMA</string>
+    <string name="chat_title">KURAMA</string>
+    <string name="chat_hint">Message type pannunga…</string>
+    <string name="send">Anuppu</string>
+    <string name="settings">Settings</string>
+    <string name="settings_provider">AI provider select pannunga</string>
+    <string name="settings_note">Ippo offline test mode-la irukken. Cloud provider add aagum podhu API key-ah secure-aa store pannuvom.</string>
+    <string name="back">Pinnadi</string>
+    <string name="welcome">Vanakkam! Naan KURAMA. Enna help venum?</string>
+    <string name="thinking">Yosichitu irukken…</string>
+    <string name="error_generic">Oops, edho thappu aayiduchu. Thirumba try pannunga.</string>
+</resources>

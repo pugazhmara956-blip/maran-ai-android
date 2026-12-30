@@ -12,6 +12,6 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Pangali"
+rootProject.name = "KURAMA"
 include(":app")
-project(":app").projectDir = file("pangali/app")
+project(":app").projectDir = file("kurama/android/app")
